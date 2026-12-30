@@ -1,0 +1,37 @@
+{
+  "model_file": "car_price_model.pkl",
+  "model_mae": 42636.84,
+  "dataset_rows": 1200,
+  "features": [
+    "Brand",
+    "Year",
+    "Kilometers",
+    "Fuel",
+    "Transmission",
+    "Owner"
+  ],
+  "brands": [
+    "Maruti Suzuki",
+    "Hyundai",
+    "Tata",
+    "Honda",
+    "Toyota",
+    "Mahindra"
+  ],
+  "fuels": [
+    "Petrol",
+    "Diesel",
+    "CNG"
+  ],
+  "transmissions": [
+    "Manual",
+    "Automatic"
+  ],
+  "owners": [
+    "First",
+    "Second",
+    "Third"
+  ],
+  "trained_at": "2026-12-30T13:33:19.787104+00:00",
+  "note": "Trained on synthetic demonstration data."
+}

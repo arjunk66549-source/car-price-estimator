@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}DriveHub | Find Your Next Car{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <a class="logo" href="{{ url_for('home') }}">Drive<span>Hub.</span></a>
+    <div class="nav-links">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('predict') }}">AI Price Prediction</a>
+      <a href="{{ url_for('about') }}">About</a>
+    </div>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>
+    <strong>DriveHub.</strong>
+    <p>Find a car that fits your journey. Demo academic project.</p>
+    <small>Prices and listings are sample data, not verified offers.</small>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ car.brand }} {{ car.model }} | DriveHub{% endblock %}
+{% block content %}
+<section class="detail-wrap">
+  <a class="back-link" href="{{ url_for('home') }}">← Back to cars</a>
+  <div class="detail-card">
+    <img class="detail-image" src="{{ car.image }}" alt="{{ car.brand }} {{ car.model }}">
+    <div class="detail-content">
+      <p class="eyebrow">CAR DETAILS</p>
+      <h1>{{ car.brand }} {{ car.model }}</h1>
+      <div class="detail-price">₹{{ "{:,.0f}".format(car.price) }}</div>
+      <div class="detail-specs">
+        <p><span>Manufacturing year</span><strong>{{ car.year }}</strong></p>
+        <p><span>Kilometers driven</span><strong>{{ "{:,}".format(car.km) }} km</strong></p>
+        <p><span>Fuel type</span><strong>{{ car.fuel }}</strong></p>
+        <p><span>Transmission</span><strong>{{ car.transmission }}</strong></p>
+        <p><span>Ownership</span><strong>{{ car.owner }} owner</strong></p>
+      </div>
+      <p class="notice">This is a sample listing for an academic demonstration. It is not a real sale offer.</p>
+      <a class="button" href="{{ url_for('predict') }}">Estimate a car price</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

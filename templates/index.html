@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}DriveHub | Car Marketplace{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <p class="eyebrow">YOUR NEXT JOURNEY STARTS HERE</p>
+    <h1>Find the car that<br><span>moves you.</span></h1>
+    <p class="hero-copy">Explore cars and get an estimated resale value with our machine-learning demo.</p>
+    <a class="button button-light" href="#cars">Explore cars</a>
+    <a class="button button-outline" href="{{ url_for('predict') }}">Predict car price</a>
+  </div>
+  <div class="hero-art" aria-label="Decorative car illustration">🚘</div>
+</section>
+
+<section class="section" id="cars">
+  <div class="section-heading">
+    <div><p class="eyebrow">HANDPICKED COLLECTION</p><h2>Featured cars</h2></div>
+    <span class="muted">{{ cars|length }} cars shown</span>
+  </div>
+  <form class="search-bar" method="get" action="{{ url_for('home') }}">
+    <input type="text" name="search" placeholder="Search brand or model..." value="{{ search }}">
+    <select name="fuel">
+      <option value="">All fuel types</option>
+      {% for fuel in ["Petrol", "Diesel", "CNG"] %}
+      <option value="{{ fuel }}" {% if selected_fuel == fuel %}selected{% endif %}>{{ fuel }}</option>
+      {% endfor %}
+    </select>
+    <button class="button" type="submit">Search cars</button>
+    <a class="clear-link" href="{{ url_for('home') }}">Clear</a>
+  </form>
+
+  <div class="car-grid">
+    {% for car in cars %}
+    <article class="car-card">
+      <img src="{{ car.image }}" alt="{{ car.brand }} {{ car.model }}" onerror="this.style.display='none'">
+      <div class="car-info">
+        <div class="car-title"><h3>{{ car.brand }}</h3><span class="year-tag">{{ car.year }}</span></div>
+        <p class="model">{{ car.model }}</p>
+        <div class="specs"><span>{{ "{:,}".format(car.km) }} km</span><span>{{ car.fuel }}</span><span>{{ car.transmission }}</span></div>
+        <div class="card-bottom">
+          <strong>₹{{ "{:,.0f}".format(car.price) }}</strong>
+          <a href="{{ url_for('car_detail', car_id=car.id) }}">View details →</a>
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <p class="empty-state">No cars match your search. Try another brand or fuel type.</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="cta">
+  <div><p class="eyebrow">SMARTER CAR SHOPPING</p><h2>Curious what your car is worth?</h2><p>Enter a few details and try the machine-learning price estimator.</p></div>
+  <a class="button button-light" href="{{ url_for('predict') }}">Try AI prediction →</a>
+</section>
+{% endblock %}

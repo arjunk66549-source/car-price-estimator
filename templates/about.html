@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}About | DriveHub{% endblock %}
+{% block content %}
+<section class="about-page">
+  <p class="eyebrow">ABOUT THE PROJECT</p>
+  <h1>Car Selling Website<br><span>with AI/ML</span></h1>
+  <p>This academic demonstration combines a car marketplace interface with a machine-learning model that estimates used-car resale prices from selected vehicle details.</p>
+  <div class="about-grid">
+    <div><h3>Website</h3><p>Browse sample listings, search by brand or fuel, and view vehicle information.</p></div>
+    <div><h3>Machine learning</h3><p>A Random Forest regression model estimates a price using vehicle attributes.</p></div>
+    <div><h3>Important limitation</h3><p>The included training data is synthetic and created for demonstrating the workflow. It is not suitable for real buying or selling decisions.</p></div>
+  </div>
+</section>
+{% endblock %}
