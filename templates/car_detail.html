@@ -8,7 +8,7 @@
     <div class="detail-content">
       <p class="eyebrow">CAR DETAILS</p>
       <h1>{{ car.brand }} {{ car.model }}</h1>
-      <div class="detail-price">₹{{ "{:,.0f}".format(car.price) }}</div>
+      <div class="detail-price">{{ car.price|inr }}</div>
       <div class="detail-specs">
         <p><span>Manufacturing year</span><strong>{{ car.year }}</strong></p>
         <p><span>Kilometers driven</span><strong>{{ "{:,}".format(car.km) }} km</strong></p>
