@@ -21,7 +21,7 @@
     <input type="text" name="search" placeholder="Search brand or model..." value="{{ search }}">
     <select name="fuel">
       <option value="">All fuel types</option>
-      {% for fuel in ["Petrol", "Diesel", "CNG"] %}
+      {% for fuel in fuels %}
       <option value="{{ fuel }}" {% if selected_fuel == fuel %}selected{% endif %}>{{ fuel }}</option>
       {% endfor %}
     </select>
@@ -38,7 +38,7 @@
         <p class="model">{{ car.model }}</p>
         <div class="specs"><span>{{ "{:,}".format(car.km) }} km</span><span>{{ car.fuel }}</span><span>{{ car.transmission }}</span></div>
         <div class="card-bottom">
-          <strong>₹{{ "{:,.0f}".format(car.price) }}</strong>
+          <strong>{{ car.price|inr }}</strong>
           <a href="{{ url_for('car_detail', car_id=car.id) }}">View details →</a>
         </div>
       </div>

@@ -6,3 +6,4 @@ __pycache__/
 .DS_Store
 Thumbs.db
 car_price_model.pkl
+car_price_rf_model.joblib

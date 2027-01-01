@@ -3,12 +3,25 @@
 {% block content %}
 <section class="about-page">
   <p class="eyebrow">ABOUT THE PROJECT</p>
-  <h1>Car Selling Website<br><span>with AI/ML</span></h1>
-  <p>This academic demonstration combines a car marketplace interface with a machine-learning model that estimates used-car resale prices from selected vehicle details.</p>
+  <h1>Used Car Price<br><span>Prediction with AI/ML</span></h1>
+  <p>This project combines a car marketplace interface with a Flask backend and a Random Forest regression model trained on {{ "{:,}".format(dataset_rows) }} real used-car listings covering {{ manufacturer_count }} manufacturers and {{ "{:,}".format(model_pair_count) }} manufacturer-model pairs.</p>
   <div class="about-grid">
-    <div><h3>Website</h3><p>Browse sample listings, search by brand or fuel, and view vehicle information.</p></div>
-    <div><h3>Machine learning</h3><p>A Random Forest regression model estimates a price using vehicle attributes.</p></div>
-    <div><h3>Important limitation</h3><p>The included training data is synthetic and created for demonstrating the workflow. It is not suitable for real buying or selling decisions.</p></div>
+    <div>
+      <h3>8 Input Features</h3>
+      <p>Manufacturer, car model, manufacturing year, mileage (km), engine volume (cc), fuel type, transmission, and airbags.</p>
+    </div>
+    <div>
+      <h3>Random Forest Model</h3>
+      <p>
+        Loaded from <strong>{{ model_file }}</strong>.
+        {% if metrics.get('r2') is not none %}Test R²: <strong>{{ "%.4f"|format(metrics.get('r2')) }}</strong>.{% endif %}
+        {% if metrics.get('mae_inr') is not none %}Test MAE: <strong>{{ metrics.get('mae_inr')|inr }}</strong>.{% endif %}
+      </p>
+    </div>
+    <div>
+      <h3>Currency &amp; Data Note</h3>
+      <p>Source dataset prices are recorded in USD and converted to Indian Rupees (₹) at ₹{{ "%.0f"|format(usd_to_inr) }}/USD.{% if legacy_preserved %} Your original synthetic model (<code>car_price_model.pkl</code>) is also preserved on disk.{% endif %}</p>
+    </div>
   </div>
 </section>
 {% endblock %}

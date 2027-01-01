@@ -2,64 +2,123 @@
 {% block title %}AI Car Price Prediction | DriveHub{% endblock %}
 {% block content %}
 <section class="predict-hero">
-  <p class="eyebrow">MACHINE LEARNING TOOL</p>
-  <h1>Car price <span>estimator.</span></h1>
-  <p>Enter the car details below to receive an estimated resale price.</p>
+  <p class="eyebrow">RANDOM FOREST MACHINE LEARNING</p>
+  <h1>Used car price <span>estimator.</span></h1>
+  <p>Select the manufacturer, model, and vehicle specs below to predict resale value in Indian Rupees (₹).</p>
+  <div class="model-badges">
+    <span>{{ "{:,}".format(dataset_rows) }} cars trained</span>
+    <span>{{ manufacturers|length }} manufacturers</span>
+    {% if metrics.get('r2') is not none %}
+    <span>R² {{ "%.2f"|format(metrics.get('r2')) }}</span>
+    {% endif %}
+    {% if metrics.get('mae_inr') is not none %}
+    <span>MAE {{ metrics.get('mae_inr')|inr }}</span>
+    {% endif %}
+  </div>
 </section>
+
 <section class="predict-layout">
-  <form id="predict-form" class="predict-form" method="post" action="{{ url_for('predict') }}">
-    <h2>Enter car information</h2>
+  <form id="predict-form" class="predict-form" method="post" action="{{ url_for('predict') }}" novalidate>
+    <h2>Enter car specifications</h2>
     <div class="form-grid">
-      <label>Car brand
-        <select name="brand" required>
-          {% for item in brands %}
-          <option value="{{ item }}" {% if form.get('brand') == item %}selected{% endif %}>{{ item }}</option>
-          {% endfor %}
+      <label for="manufacturer">Manufacturer
+        <select id="manufacturer" name="manufacturer" required>
+          <optgroup label="Popular manufacturers">
+            {% for item in popular_manufacturers %}
+            <option value="{{ item }}" {% if selected_manufacturer == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+          </optgroup>
+          <optgroup label="All manufacturers">
+            {% for item in other_manufacturers %}
+            <option value="{{ item }}" {% if selected_manufacturer == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+          </optgroup>
         </select>
       </label>
-      <label>Manufacturing year
-        <input type="number" name="year" min="1990" max="{{ current_year }}" value="{{ form.get('year', '2021') }}" required>
+
+      <label for="model">Car model
+        <select id="model" name="model" required>
+          {% for item in available_models %}
+          <option value="{{ item }}" {% if form.get('model') == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+        <small id="model-hint" class="field-hint">{{ available_models|length }} models available for {{ selected_manufacturer }}</small>
       </label>
-      <label>Kilometers driven
-        <input type="number" name="km" min="0" max="1000000" value="{{ form.get('km', '25000') }}" required>
+
+      <label for="year">Manufacturing year
+        <input id="year" type="number" name="year" min="{{ ranges.year_min }}" max="{{ ranges.year_max }}" step="1" value="{{ form.get('year', '2018') }}" required>
+        <small class="field-hint">Range: {{ ranges.year_min }}–{{ ranges.year_max }}</small>
       </label>
-      <label>Fuel type
-        <select name="fuel" required>
+
+      <label for="mileage">Mileage (km driven)
+        <input id="mileage" type="number" name="mileage" min="0" max="{{ ranges.mileage_max }}" step="500" value="{{ form.get('mileage', '85000') }}" required>
+        <small id="mileage-hint" class="field-hint">Total odometer reading in kilometers</small>
+      </label>
+
+      <label for="engine_volume">Engine volume (cc)
+        <input id="engine_volume" type="number" name="engine_volume" min="0" max="8000" step="100" value="{{ form.get('engine_volume', '2500') }}" required>
+        <small id="engine-hint" class="field-hint">e.g. 2000 cc = 2.0 L (use 0 for Electric)</small>
+      </label>
+
+      <label for="fuel">Fuel type
+        <select id="fuel" name="fuel" required>
           {% for item in fuels %}
           <option value="{{ item }}" {% if form.get('fuel') == item %}selected{% endif %}>{{ item }}</option>
           {% endfor %}
         </select>
       </label>
-      <label>Transmission
-        <select name="transmission" required>
+
+      <label for="transmission">Transmission
+        <select id="transmission" name="transmission" required>
           {% for item in transmissions %}
           <option value="{{ item }}" {% if form.get('transmission') == item %}selected{% endif %}>{{ item }}</option>
           {% endfor %}
         </select>
       </label>
-      <label>Number of previous owners
-        <select name="owner" required>
-          {% for item in owners %}
-          <option value="{{ item }}" {% if form.get('owner') == item %}selected{% endif %}>{{ item }}</option>
+
+      <label for="airbags">Airbags
+        <select id="airbags" name="airbags" required>
+          {% set current_airbags = form.get('airbags', '8')|string %}
+          {% for count in range(0, 13) %}
+          <option value="{{ count }}" {% if current_airbags == count|string %}selected{% endif %}>{{ count }} {{ 'airbag' if count == 1 else 'airbags' }}</option>
           {% endfor %}
         </select>
       </label>
     </div>
-    <button id="predict-btn" class="button full-button" type="submit">Predict estimated price</button>
-    <p id="error-message" class="error-message" {% if not error %}hidden{% endif %}>{{ error or "" }}</p>
+
+    <div class="form-actions">
+      <button id="predict-btn" class="button full-button" type="submit">Predict Price</button>
+    </div>
+    <p id="status-message" class="status-message" hidden></p>
+    <p id="error-message" class="error-message" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</p>
   </form>
+
   <aside id="result-panel" class="result-panel" aria-live="polite">
     <div class="result-icon">✦</div>
-    <p class="eyebrow">PREDICTION RESULT</p>
-    {% if result is not none %}
-      <h2 id="predicted-price">₹{{ "{:,.0f}".format(result) }}</h2>
-      <p id="result-subtitle">Estimated resale price</p>
-      <div class="result-line"></div>
-      <p id="result-note" class="result-note">This estimate is generated by the loaded Random Forest model (car_price_model.pkl) trained on demonstration data. Actual market prices may differ.</p>
+    <p class="eyebrow">PREDICTED VALUE (INR)</p>
+    {% if result %}
+      <h2 id="predicted-price">{{ result.formatted_price }}</h2>
+      <p id="predicted-lakhs" class="result-lakhs">{{ result.formatted_lakhs }}</p>
+      <p id="result-subtitle">
+        {{ inputs.year }} {{ inputs.manufacturer }} {{ inputs.model }}
+        ({{ inputs.fuel }}, {{ inputs.transmission }}, {{ inputs.airbags }} airbags)
+      </p>
+      <div id="result-line" class="result-line"></div>
+      <div id="result-breakdown" class="result-breakdown">
+        <div><span>Mileage</span><strong>{{ "{:,}".format(inputs.mileage) }} km</strong></div>
+        <div><span>Engine</span><strong>{% if inputs.engine_volume == 0 %}Electric (0 cc){% else %}{{ "{:,}".format(inputs.engine_volume) }} cc ({{ "%.1f"|format(inputs.engine_volume / 1000.0) }} L){% endif %}</strong></div>
+        <div><span>USD reference</span><strong>${{ "{:,}".format(result.predicted_price_usd) }} (×{{ "%.0f"|format(result.usd_to_inr) }})</strong></div>
+      </div>
+      <p id="result-note" class="result-note">
+        Predicted by Random Forest model ({{ model_file }}) trained on {{ "{:,}".format(dataset_rows) }} real listings.
+        Dataset prices are stored in USD and converted at ₹{{ "%.0f"|format(usd_to_inr) }}/USD.
+      </p>
     {% else %}
       <h2 id="predicted-price">Your estimate<br>will appear here.</h2>
-      <p id="result-subtitle">Complete the form and select predict.</p>
+      <p id="predicted-lakhs" class="result-lakhs" hidden></p>
+      <p id="result-subtitle">Choose a manufacturer and model, verify the specs, and click Predict Price.</p>
       <div id="result-line" class="result-line" hidden></div>
+      <div id="result-breakdown" class="result-breakdown" hidden></div>
       <p id="result-note" class="result-note" hidden></p>
     {% endif %}
   </aside>
@@ -68,17 +127,32 @@
 <script>
   (function () {
     const form = document.getElementById("predict-form");
-    const submitBtn = document.getElementById("predict-btn");
+    const manSelect = document.getElementById("manufacturer");
+    const modelSelect = document.getElementById("model");
+    const yearInput = document.getElementById("year");
+    const mileageInput = document.getElementById("mileage");
+    const engineInput = document.getElementById("engine_volume");
+    const fuelSelect = document.getElementById("fuel");
+    const transSelect = document.getElementById("transmission");
+    const airbagsSelect = document.getElementById("airbags");
+
+    const modelHint = document.getElementById("model-hint");
+    const engineHint = document.getElementById("engine-hint");
+    const mileageHint = document.getElementById("mileage-hint");
+    const statusEl = document.getElementById("status-message");
     const errorEl = document.getElementById("error-message");
+    const submitBtn = document.getElementById("predict-btn");
+
     const priceEl = document.getElementById("predicted-price");
+    const lakhsEl = document.getElementById("predicted-lakhs");
     const subtitleEl = document.getElementById("result-subtitle");
+    const lineEl = document.getElementById("result-line");
+    const breakdownEl = document.getElementById("result-breakdown");
     const noteEl = document.getElementById("result-note");
-    let lineEl = document.getElementById("result-line");
 
     if (!form) return;
 
-    // Use same-origin /predict when served by Flask or deployed online;
-    // fall back to http://127.0.0.1:5000 only when opened as a local file or local dev port (e.g. Live Server).
+    // Use same-origin URL when served by Flask; fall back to localhost:5000 only from file:// or separate local dev ports.
     const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const API_BASE_URL =
       window.location.protocol === "file:" ||
@@ -86,64 +160,237 @@
         ? "http://127.0.0.1:5000"
         : "";
 
+    // Seed client cache with defaults already rendered for the initial manufacturer.
+    const defaultsCache = {};
+    defaultsCache[manSelect.value] = {{ selected_defaults | tojson }};
+
+    function formatINR(value) {
+      return "₹" + Number(value).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    function updateEngineHint() {
+      const val = Number(engineInput.value);
+      if (fuelSelect.value === "Electric" && (!engineInput.value || val === 0)) {
+        engineHint.textContent = "Electric vehicle — 0 cc allowed";
+      } else if (Number.isFinite(val) && val > 0) {
+        engineHint.textContent = `${val.toLocaleString("en-IN")} cc (${(val / 1000).toFixed(1)} L)`;
+      } else {
+        engineHint.textContent = "e.g. 2000 cc = 2.0 L (use 0 for Electric)";
+      }
+    }
+
+    function updateMileageHint() {
+      const val = Number(mileageInput.value);
+      if (Number.isFinite(val) && val >= 0 && mileageInput.value !== "") {
+        mileageHint.textContent = `${val.toLocaleString("en-IN")} km driven`;
+      } else {
+        mileageHint.textContent = "Total odometer reading in kilometers";
+      }
+    }
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+      statusEl.hidden = true;
+    }
+
+    function clearError() {
+      errorEl.textContent = "";
+      errorEl.hidden = true;
+    }
+
+    function applyModelDefaults(manufacturer, modelName) {
+      const manDefaults = defaultsCache[manufacturer] || {};
+      const info = manDefaults[modelName];
+      if (!info) return;
+
+      if (info.fuel && [...fuelSelect.options].some((o) => o.value === info.fuel)) {
+        fuelSelect.value = info.fuel;
+      }
+      if (info.transmission && [...transSelect.options].some((o) => o.value === info.transmission)) {
+        transSelect.value = info.transmission;
+      }
+      if (typeof info.engine_volume === "number") {
+        engineInput.value = info.fuel === "Electric" ? info.engine_volume : Math.max(600, info.engine_volume);
+      }
+      if (typeof info.airbags === "number") {
+        airbagsSelect.value = String(Math.min(12, Math.max(0, info.airbags)));
+      }
+      if (typeof info.year === "number") {
+        yearInput.value = String(info.year);
+      }
+      if (typeof info.mileage === "number") {
+        mileageInput.value = String(info.mileage);
+      }
+      updateEngineHint();
+      updateMileageHint();
+    }
+
+    async function loadModelsForManufacturer(manufacturer) {
+      clearError();
+      modelSelect.disabled = true;
+      modelSelect.innerHTML = `<option value="">Loading models...</option>`;
+      modelHint.textContent = `Fetching models for ${manufacturer}...`;
+
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/models?manufacturer=${encodeURIComponent(manufacturer)}`,
+          { headers: { Accept: "application/json" } }
+        );
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Could not load car models.");
+        }
+
+        const models = data.models || [];
+        defaultsCache[manufacturer] = data.defaults || {};
+
+        modelSelect.innerHTML = "";
+        models.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          modelSelect.appendChild(opt);
+        });
+
+        if (models.length > 0) {
+          modelSelect.value = models[0];
+          modelHint.textContent = `${models.length} model${models.length === 1 ? "" : "s"} available for ${manufacturer}`;
+          applyModelDefaults(manufacturer, models[0]);
+        } else {
+          modelHint.textContent = "No models available for this manufacturer.";
+        }
+      } catch (err) {
+        modelSelect.innerHTML = `<option value="">Unavailable</option>`;
+        modelHint.textContent = "Failed to load models.";
+        showError(
+          err && err.message
+            ? err.message
+            : "Could not reach the Flask server to load models."
+        );
+      } finally {
+        modelSelect.disabled = false;
+      }
+    }
+
+    manSelect.addEventListener("change", () => {
+      if (manSelect.value) {
+        loadModelsForManufacturer(manSelect.value);
+      }
+    });
+
+    modelSelect.addEventListener("change", () => {
+      if (manSelect.value && modelSelect.value) {
+        applyModelDefaults(manSelect.value, modelSelect.value);
+      }
+    });
+
+    fuelSelect.addEventListener("change", () => {
+      if (fuelSelect.value === "Electric" && Number(engineInput.value) > 0) {
+        engineInput.value = "0";
+      } else if (fuelSelect.value !== "Electric" && Number(engineInput.value) === 0) {
+        engineInput.value = "1500";
+      }
+      updateEngineHint();
+    });
+
+    engineInput.addEventListener("input", updateEngineHint);
+    mileageInput.addEventListener("input", updateMileageHint);
+
+    updateEngineHint();
+    updateMileageHint();
+
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
+      clearError();
 
-      errorEl.hidden = true;
-      errorEl.textContent = "";
+      const rawYear = yearInput.value.trim();
+      const rawMileage = mileageInput.value.trim();
+      const rawEngine = engineInput.value.trim();
+
+      if (!rawYear || !rawMileage || !rawEngine) {
+        showError("Please fill in year, mileage, and engine volume.");
+        return;
+      }
+
+      const payload = {
+        manufacturer: manSelect.value,
+        model: modelSelect.value,
+        year: Number(rawYear),
+        mileage: Number(rawMileage),
+        engine_volume: Number(rawEngine),
+        fuel: fuelSelect.value,
+        transmission: transSelect.value,
+        airbags: Number(airbagsSelect.value),
+      };
+
+      if (!payload.manufacturer || !payload.model) {
+        showError("Please select both a manufacturer and a car model.");
+        return;
+      }
+
       submitBtn.disabled = true;
       const originalText = submitBtn.textContent;
-      submitBtn.textContent = "Estimating...";
-
-      const formData = new FormData(form);
-      const payload = {
-        brand: formData.get("brand"),
-        year: Number(formData.get("year")),
-        km: Number(formData.get("km")),
-        fuel: formData.get("fuel"),
-        transmission: formData.get("transmission"),
-        owner: formData.get("owner"),
-      };
+      submitBtn.textContent = "Predicting...";
+      statusEl.textContent = "Running Random Forest prediction on backend...";
+      statusEl.hidden = false;
 
       try {
         const response = await fetch(`${API_BASE_URL}/predict`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Accept": "application/json",
+            Accept: "application/json",
           },
           body: JSON.stringify(payload),
         });
 
-        const data = await response.json();
-
+        const data = await response.json().catch(() => null);
+        if (!data) {
+          throw new Error(`Unexpected server response (HTTP ${response.status}).`);
+        }
         if (!response.ok || !data.success) {
           throw new Error(data.error || "Unable to predict car price.");
         }
 
-        priceEl.textContent = data.formatted_price || `₹${Number(data.predicted_price).toLocaleString("en-IN")}`;
-        subtitleEl.textContent = `Estimated resale price for ${data.inputs.year} ${data.inputs.brand} (${data.inputs.fuel}, ${data.inputs.transmission})`;
+        const inp = data.inputs;
+        priceEl.textContent = data.formatted_price || formatINR(data.predicted_price);
+        lakhsEl.textContent = data.formatted_lakhs || "";
+        lakhsEl.hidden = !lakhsEl.textContent;
+        subtitleEl.textContent = `${inp.year} ${inp.manufacturer} ${inp.model} (${inp.fuel}, ${inp.transmission}, ${inp.airbags} airbag${inp.airbags === 1 ? "" : "s"})`;
 
-        if (!lineEl) {
-          lineEl = document.createElement("div");
-          lineEl.id = "result-line";
-          lineEl.className = "result-line";
-          subtitleEl.insertAdjacentElement("afterend", lineEl);
-        }
+        const engineText =
+          inp.engine_volume === 0
+            ? "Electric (0 cc)"
+            : `${Number(inp.engine_volume).toLocaleString("en-IN")} cc (${(inp.engine_volume / 1000).toFixed(1)} L)`;
+
+        breakdownEl.innerHTML =
+          `<div><span>Mileage</span><strong>${Number(inp.mileage).toLocaleString("en-IN")} km</strong></div>` +
+          `<div><span>Engine</span><strong>${engineText}</strong></div>` +
+          `<div><span>USD reference</span><strong>$${Number(data.predicted_price_usd).toLocaleString("en-US")} (×${Math.round(data.usd_to_inr)})</strong></div>`;
+
         lineEl.hidden = false;
+        breakdownEl.hidden = false;
 
-        noteEl.hidden = false;
-        const maeText = data.model_mae
-          ? ` Test MAE: ₹${Math.round(data.model_mae).toLocaleString("en-IN")}.`
-          : "";
+        const r2Text =
+          data.metrics && data.metrics.r2 !== undefined
+            ? ` R²: ${Number(data.metrics.r2).toFixed(2)}.`
+            : "";
+        const maeText =
+          data.metrics && data.metrics.mae_inr !== undefined
+            ? ` Test MAE: ${formatINR(Math.round(data.metrics.mae_inr))}.`
+            : "";
         noteEl.textContent =
-          `Generated by car_price_model.pkl (Random Forest model trained on demonstration data).${maeText} Actual market prices may differ.`;
+          `Generated by Random Forest model (${data.model_file}) trained on ${Number(data.dataset_rows).toLocaleString("en-IN")} real listings.${r2Text}${maeText} Source USD prices converted at ₹${Math.round(data.usd_to_inr)}/USD.`;
+        noteEl.hidden = false;
+
+        statusEl.textContent = "Prediction updated successfully.";
       } catch (err) {
-        errorEl.hidden = false;
-        errorEl.textContent =
+        showError(
           err && err.message
             ? err.message
-            : "Could not connect to the Flask backend at http://127.0.0.1:5000.";
+            : "Could not connect to the Flask backend at http://127.0.0.1:5000."
+        );
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
