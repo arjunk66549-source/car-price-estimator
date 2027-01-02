@@ -8,11 +8,11 @@
   "source_currency": "USD",
   "usd_to_inr": 84.0,
   "metrics": {
-    "mae_inr": 278154.75,
-    "mae_usd": 3311.37,
-    "rmse_inr": 637911.86,
-    "r2": 0.6723,
-    "r2_log": 0.5516
+    "mae_inr": 281348.78,
+    "mae_usd": 3349.39,
+    "rmse_inr": 631424.7,
+    "r2": 0.679,
+    "r2_log": 0.544
   },
   "features": [
     "Manufacturer",
@@ -13684,5 +13684,5 @@
     "airbags_min": 0,
     "airbags_max": 12
   },
-  "trained_at": "2027-01-01T07:38:58.979100+00:00"
+  "trained_at": "2027-01-02T03:49:55.475832+00:00"
 }
